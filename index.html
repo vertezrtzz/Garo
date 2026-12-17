@@ -6,35 +6,90 @@
     <title>Vertex no Zatta na Korekushon</title>
     <link rel="icon" type="image/jpeg" href="imgs/ac74d3100799ff594a509a0df73afab3.jpg">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        /* ==== Reset & base ==== */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
         body {
+            font-family: 'Inter', sans-serif;
             background-color: #0d0d0d;
             color: #fff;
-            font-family: sans-serif;
+            overflow-x: hidden;
         }
-        body.drag-over::after {
-            content: '';
-            position: fixed;
-            inset: 0;
-            border: 4px dashed #c084fc;
-            border-radius: 12px;
-            pointer-events: none;
-            z-index: 999;
+        h1, h2 { font-family: 'Poppins', sans-serif; }
+
+        /* ==== Paleta ==== */
+        :root {
+            --clr-bg: #0d0d0d;
+            --clr-surface: rgba(255,255,255,0.12);
+            --clr-accent: #c084fc;
+            --clr-accent-hover: #a855f7;
+            --clr-success: #71e0c5;
+            --clr-error: #f44336;
+            --clr-text: #ffffff;
+            --clr-muted: #e0e0e0;
         }
+
+        /* ==== Tipografía ==== */
         h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
             text-align: center;
-            padding: 30px;
-            color: #c084fc;
-            font-size: 2rem;
+            margin: 30px 0 10px;
             text-shadow: 0 2px 8px rgba(0,0,0,0.7);
         }
-        .upload-area {
-            display: flex;
-            justify-content: center;
-            padding: 0 20px 20px;
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-align: center;
+            color: var(--clr-muted);
+            margin-bottom: 20px;
         }
+        p { font-size: 1rem; line-height: 1.6; }
+
+        /* ==== Overlay sobre el video ==== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 1;
+        }
+
+        /* ==== Video de fondo ==== */
+        video#bgvideo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        /* ==== Botón sonido (fab) ==== */
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--clr-accent);
+            color: #0d0d0d;
+            font-size: 1.2rem;
+            line-height: 48px;
+            text-align: center;
+            border: none;
+            box-shadow: 0 4px 12px rgba(192,132,252,0.4);
+            z-index: 100;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .fab:hover { box-shadow: 0 6px 16px rgba(192,132,252,0.6); transform: translateY(-2px); }
+        .fab:active { transform: translateY(2px); }
+
+        /* ==== Botón + upload ==== */
         .upload-btn {
-            background: #c084fc;
+            background: var(--clr-accent);
             color: #0d0d0d;
             border: none;
             width: 40px;
@@ -43,74 +98,236 @@
             font-size: 1.5rem;
             font-weight: bold;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background 0.2s, opacity 0.2s, transform 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
             z-index: 1;
         }
-        .upload-btn:hover { background: #a855f7; }
+        .upload-btn:hover { background: var(--clr-accent-hover); }
         .upload-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .upload-btn:active { transform: translateY(2px); }
+
+        /* ==== Contenedor principal ==== */
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 0 20px 80px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ==== Galería ==== */
         .gallery {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            padding: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            padding: 20px 0;
+        }
+        .card {
             position: relative;
-            z-index: 1;
-        }
-        @media (max-width: 600px) {
-            .gallery { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; }
-        }
-        .gallery a {
-            display: block;
-            aspect-ratio: 1 / 1;
+            background: var(--clr-surface);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
             overflow: hidden;
-            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
-        .gallery a img {
+        .card:hover {
+            transform: scale(1.03);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+        }
+        .card img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            cursor: pointer;
-            transition: transform 0.2s;
             display: block;
+            transition: transform 0.2s;
         }
-        .gallery a img:hover { transform: scale(1.05); }
+        .card:hover img { transform: scale(1.05); }
+
+        /* ==== Empty state ==== */
         .empty {
             text-align: center;
-            padding: 40px 0;
-            color: #888;
+            padding: 60px 0;
+            color: var(--clr-muted);
+            font-size: 1.125rem;
+            display: none;
+        }
+
+        /* ==== Loader ==== */
+        .loader {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            display: none;
+        }
+        .loader::after {
+            content: '';
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--clr-accent);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ==== Toast ==== */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: #fff;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s, transform 0.3s;
+            z-index: 300;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: var(--clr-success); }
+        .toast.error   { background: var(--clr-error); }
+
+        /* ==== Lightbox ==== */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 400;
+        }
+        .lightbox.active { display: flex; }
+        .lightbox img {
+            max-width: 90vw;
+            max-height: 90vh;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        .lightbox .close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            font-size: 2rem;
+            color: #fff;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .lightbox .close:hover { color: #ff6b6b; }
+
+        /* ==== Animaciones ==== */
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==== Responsive ==== */
+        @media (max-width: 600px) {
+            .gallery { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px 0; }
+            h1 { font-size: 2rem; }
+            .container { padding: 0 14px 80px; }
         }
     </style>
 </head>
 <body>
-    <video autoplay loop muted playsinline id="bgvideo" style="position:fixed;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0.6;">
+    <div class="overlay"></div>
+
+    <video id="bgvideo" autoplay loop muted playsinline>
         <source src="imgs/42de0fe46ec45cf0217905d5eff4eef9.webm" type="video/webm">
     </video>
-    <button id="soundbtn" onclick="toggleSound()" style="position:fixed;bottom:20px;right:20px;background:#c084fc;border:none;border-radius:50%;width:40px;height:40px;font-size:1.2rem;cursor:pointer;z-index:100;">🔇</button>
 
-    <h1 style="position:relative;z-index:1;">⋈Vertex no Zatta na Korekushon⋈</h1>
+    <div class="container">
+        <h1>⋈Vertex no Zatta na Korekushon⋈</h1>
+        <h2>Galería de imágenes aleatoria – sube, arrastra o haz click en +</h2>
 
-    <div class="upload-area">
-        <button class="upload-btn" id="uploadBtn" onclick="uploadImage()" title="Subir imágenes">+</button>
+        <button class="fab" id="soundbtn" title="Toggle sound">🔇</button>
+        <button class="upload-btn" id="uploadBtn" title="Subir imágenes">+</button>
+
+        <div class="gallery" id="gallery"></div>
+        <p class="empty" id="emptyMsg">Todavía no hay imágenes. ¡Sube la primera con el botón +!</p>
+
+        <div class="loader" id="loader"></div>
+        <div class="toast" id="toast"></div>
+
+        <div class="lightbox" id="lightbox" class="fade-in">
+            <span class="close" id="lightboxClose">&times;</span>
+            <img id="lightboxImg" src="" alt="Imagen ampliada">
+        </div>
     </div>
-
-    <div class="gallery" id="gallery"></div>
-    <p id="emptyMsg" class="empty" style="display:none;">Todavía no hay imágenes. ¡Sube la primera con el botón +!</p>
 
     <script>
         const CLOUD_NAME = 'dxmzbw0ju';
         const UPLOAD_PRESET = 'vertexito';
         const MAX_FILE_SIZE_MB = 10;
 
+        const gallery = document.getElementById('gallery');
+        const emptyMsg = document.getElementById('emptyMsg');
+        const loader = document.getElementById('loader');
+        const toast = document.getElementById('toast');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxClose = document.getElementById('lightboxClose');
+
+        function showToast(message, type = 'success') {
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        function showLoader(show) { loader.style.display = show ? 'flex' : 'none'; }
+
+        async function uploadToCloudinary(file) {
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('upload_preset', UPLOAD_PRESET);
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+                    method: 'POST',
+                    body: form
+                });
+                const data = await res.json();
+                if (data.error) {
+                    showToast('Error al subir: ' + data.error.message, 'error');
+                    return null;
+                }
+                return data.secure_url;
+            } catch (err) {
+                console.error(err);
+                showToast('No se pudo subir la imagen. Revisa tu conexión.', 'error');
+                return null;
+            }
+        }
+
+        function addImage(url) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.onclick = (e) => { e.preventDefault(); openLightbox(url); };
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = 'Imagen subida';
+            a.appendChild(img);
+            gallery.appendChild(a);
+            emptyMsg.style.display = 'none';
+        }
+
         async function loadImages() {
+            showLoader(true);
             try {
                 const res = await fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/vertex.json`);
                 const data = await res.json();
-                const gallery = document.getElementById('gallery');
-                const emptyMsg = document.getElementById('emptyMsg');
                 if (data.resources && data.resources.length) {
                     emptyMsg.style.display = 'none';
                     data.resources.forEach(img => {
@@ -121,14 +338,12 @@
                     emptyMsg.style.display = 'block';
                 }
             } catch (err) {
-                console.error('No se pudo cargar la galería:', err);
-                const emptyMsg = document.getElementById('emptyMsg');
-                emptyMsg.textContent = 'No se pudo cargar la galería. Inténtalo de nuevo más tarde.';
-                emptyMsg.style.display = 'block';
+                console.error(err);
+                showToast('No se pudo cargar la galería.', 'error');
+            } finally {
+                showLoader(false);
             }
         }
-
-        window.onload = loadImages;
 
         async function uploadImage() {
             const input = document.createElement('input');
@@ -141,11 +356,11 @@
                 btn.disabled = true;
                 for (const file of files) {
                     if (!file.type.startsWith('image/')) {
-                        alert(`${file.name} no es una imagen válida.`);
+                        showToast(`${file.name} no es una imagen válida.`, 'error');
                         continue;
                     }
                     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-                        alert(`${file.name} es demasiado grande (máx. ${MAX_FILE_SIZE_MB} MB).`);
+                        showToast(`${file.name} excede el límite de ${MAX_FILE_SIZE_MB} MB.`, 'error');
                         continue;
                     }
                     const url = await uploadToCloudinary(file);
@@ -156,14 +371,14 @@
             input.click();
         }
 
-        document.addEventListener('dragover', (e) => {
+        document.getElementById('uploadBtn').addEventListener('click', uploadImage);
+
+        document.body.addEventListener('dragover', (e) => {
             e.preventDefault();
             document.body.classList.add('drag-over');
         });
-        document.addEventListener('dragleave', (e) => {
-            if (e.relatedTarget === null) document.body.classList.remove('drag-over');
-        });
-        document.addEventListener('drop', async (e) => {
+        document.body.addEventListener('dragleave', () => document.body.classList.remove('drag-over'));
+        document.body.addEventListener('drop', async (e) => {
             e.preventDefault();
             document.body.classList.remove('drag-over');
             const btn = document.getElementById('uploadBtn');
@@ -171,7 +386,7 @@
             const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
             for (const file of files) {
                 if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-                    alert(`${file.name} es demasiado grande (máx. ${MAX_FILE_SIZE_MB} MB).`);
+                    showToast(`${file.name} excede el límite de ${MAX_FILE_SIZE_MB} MB.`, 'error');
                     continue;
                 }
                 const url = await uploadToCloudinary(file);
@@ -180,41 +395,14 @@
             btn.disabled = false;
         });
 
-        async function uploadToCloudinary(file) {
-            try {
-                const formData = new FormData();
-                formData.append('file', file);
-                formData.append('upload_preset', UPLOAD_PRESET);
-                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await res.json();
-                if (data.error) {
-                    alert('Error al subir: ' + data.error.message);
-                    return null;
-                }
-                return data.secure_url;
-            } catch (err) {
-                console.error('Error de subida:', err);
-                alert('No se pudo subir la imagen. Revisa tu conexión a internet.');
-                return null;
-            }
+        function openLightbox(src) {
+            lightboxImg.src = src;
+            lightbox.classList.add('active');
         }
-
-        function addImage(url) {
-            const a = document.createElement('a');
-            a.href = url;
-            a.target = '_blank';
-            a.rel = 'noopener';
-            const img = document.createElement('img');
-            img.src = url;
-            img.alt = 'Imagen subida';
-            a.appendChild(img);
-            document.getElementById('gallery').appendChild(a);
-            const emptyMsg = document.getElementById('emptyMsg');
-            if (emptyMsg) emptyMsg.style.display = 'none';
-        }
+        lightboxClose.addEventListener('click', () => lightbox.classList.remove('active'));
+        lightbox.addEventListener('click', e => {
+            if (e.target === lightbox) lightbox.classList.remove('active');
+        });
 
         function toggleSound() {
             const v = document.getElementById('bgvideo');
@@ -222,6 +410,11 @@
             v.muted = !v.muted;
             b.textContent = v.muted ? '🔇' : '🔊';
         }
+        document.getElementById('soundbtn').addEventListener('click', toggleSound);
+
+        window.addEventListener('load', () => {
+            loadImages();
+        });
     </script>
 </body>
 </html>
